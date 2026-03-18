@@ -1,0 +1,376 @@
+# ======================================================================
+# config/analysis_params.yml
+# Central configuration for analysis parameters
+# Separate from paths.yml to keep I/O separate from scientific decisions
+# ======================================================================
+
+# =====================================
+# SOCIAL ISOLATION OPERATIONALIZATIONS
+# =====================================
+social_isolation:
+  # Contact frequency cutoffs
+  cutoffs: ["monthly", "weekly"]
+  
+  # Item range for full multiverse
+  n_items_min: 1
+  n_items_max: 22
+  
+  # Core social isolation items (FULL multiverse)
+  items_monthly:
+    - "unmarried"
+    - "live_alone"
+    - "live_w_partner"
+    - "chi_near"
+    - "fri_near"
+    - "rel_near"
+    - "volunteer"
+    - "chi_meet_binary_m"
+    - "chi_phone_binary_m"
+    - "chi_email_binary_m"
+    - "fam_meet_binary_m"
+    - "fam_phone_binary_m"
+    - "fam_email_binary_m"
+    - "fri_meet_binary_m"
+    - "fri_phone_binary_m"
+    - "fri_email_binary_m"
+    - "charity_binary_m"
+    - "edu_act_binary_m"
+    - "sport_social_binary_m"
+    - "non_religious_binary_m"
+    - "religious_binary_m"
+    - "cntct_neighb_m"
+  
+  items_weekly:
+    - "unmarried"
+    - "live_alone"
+    - "live_w_partner"
+    - "chi_near"
+    - "fri_near"
+    - "rel_near"
+    - "volunteer"
+    - "chi_meet_binary_w"
+    - "chi_phone_binary_w"
+    - "chi_email_binary_w"
+    - "fam_meet_binary_w"
+    - "fam_phone_binary_w"
+    - "fam_email_binary_w"
+    - "fri_meet_binary_w"
+    - "fri_phone_binary_w"
+    - "fri_email_binary_w"
+    - "charity_binary_w"
+    - "edu_act_binary_w"
+    - "sport_social_binary_w"
+    - "non_religious_binary_w"
+    - "religious_binary_w"
+    - "cntct_neighb_w"
+  
+  # Literature-based score definitions
+  literature_scores:
+    Crowe:
+      items:
+        - "unmarried"
+        - "live_alone"
+        - "any_child_binary_m"
+        - "any_family_binary_m"
+        - "any_friend_binary_m"
+        - "activity_m2"
+      citation: "Crowe et al. (2008)"
+    
+    Lyu:
+      items:
+        - "sii_unmarried_or_alone"
+        - "any_child_binary_m"
+        - "any_family_binary_m"
+        - "any_friend_binary_m"
+        - "activity_m2"
+      citation: "Lyu & Burr (2016)"
+    
+    PengRoth:
+      items:
+        - "live_w_partner"
+        - "any_child_binary_m"
+        - "any_family_binary_m"
+        - "any_friend_binary_m"
+        - "activity_m5"
+      citation: "Peng & Roth (2021)"
+    
+    Quach:
+      items:
+        - "chi_near"
+        - "fri_near"
+        - "rel_near"
+        - "religious_binary_w"
+        - "QUACH_VOLUNTEER"
+      citation: "Quach & Burr (2021)"
+    
+    Kotwal:
+      # Domain-based (HCC/SNI/CES)
+      items:
+        - "kotwal_hcc"
+        - "kotwal_sni"
+        - "kotwal_ces"
+      citation: "Kotwal et al. (2021)"
+
+# =======================
+# MAIN ANALYSIS SETTINGS
+# =======================
+main_analysis:
+  # Score operationalizations
+  score_types:
+    - continuous   # Standardized score     (score_std)
+    - tertile      # Top tertile vs. rest   (score_tertile_bin)
+    - quartile     # Top quartile vs. rest  (score_quartile_bin)
+    - quintile     # Top quintile vs. rest  (score_quintile_bin)
+    - median       # Above median vs. below (score_median_bin)
+  
+  # Cognitive outcomes
+  cognitive_outcomes:
+    raw: "cogtot27_imp"           # Langa-Weir total cognition (27-point)
+    standardized: "cog_z"         # Standardized cognition
+  
+  # Covariates
+  covariates:
+    # Baseline (time-invariant, from baseline year)
+    baseline:
+      - "base_age"
+      - "gender"
+      - "race"
+      - "base_educat"
+      - "base_conde"
+      - "base_bmi"
+      - "base_adl"
+      - "base_depress"
+    
+    # Time-varying (change over follow-up)
+    time_varying:
+      - "age"
+      - "year"
+      - "time"  # Years since baseline
+  
+  # Model specifications
+  models:
+    # Cognitive level (cross-sectional at first cognition assessment)
+    level:
+      outcome: "cog_z"
+      covariates:
+        - "base_age"
+        - "gender"
+        - "race"
+        - "base_educat"
+        - "base_conde"
+        - "base_bmi"
+        - "base_adl"
+        - "base_depress"
+      family: "gaussian"
+    
+    # Cognitive decline (longitudinal trajectory)
+    decline:
+      outcome: "cog_z"
+      fixed_effects:
+        - "time"
+        - "score * time"  # Interaction: social isolation × time
+        - "base_age"
+        - "gender"
+        - "race"
+        - "base_educat"
+        - "base_conde"
+        - "base_bmi"
+        - "base_adl"
+        - "base_depress"
+      random_effects: "hhidpn"  # Person-specific random intercepts
+      family: "gaussian"
+  
+  # Filtering criteria
+  filters:
+    # Minimum observations per person for decline models
+    min_obs_decline: 2
+    
+    # Baseline requirements
+    require_baseline_cognition: true
+    exclude_baseline_proxy: true
+    require_complete_covariates: true
+
+# ===========================
+# SENSITIVITY ANALYSIS (IPW)
+# ===========================
+ipw:
+  # Baseline year for IPW analysis
+  baseline_year: 2010
+  
+  # Weight truncation
+  truncation:
+    method: "quantile"  # "quantile" or "absolute"
+    quantile: 0.05      # Truncate at 5th and 95th percentiles
+  
+  # Weight stabilization
+  stabilize_weights: true
+  
+  # Diagnostics
+  diagnostics:
+    save_weight_distributions: true
+    check_balance: true
+    check_positivity: true
+    plot_weights: true
+  
+  # IPW model covariates
+  weight_model:
+    # Predictors of social isolation (for denominator)
+    predictors:
+      - "age"
+      - "gender"
+      - "race"
+      - "base_educat"
+      - "base_conde"
+      - "base_bmi"
+      - "base_adl"
+      - "base_depress"
+      # Lagged exposures/outcomes
+      - "si_lag1"
+      - "cog_lag1"
+    
+    # Stabilization model (for numerator)
+    stabilize_predictors:
+      - "gender"
+      - "race"
+      - "base_educat"
+
+# =======================
+# SPECIFICATION ANALYSIS
+# =======================
+specification_analysis:
+  # Predictor families
+  predictors:
+    # Item-level: which specific SI items predict larger/smaller effects?
+    items:
+      # Aggregated item families (collapse monthly/weekly variants)
+      aggregated: true
+      families:
+        - "unmarried"
+        - "live_alone"
+        - "live_w_partner"
+        - "chi_near"
+        - "fri_near"
+        - "rel_near"
+        - "volunteer"
+        - "chi_meet_binary"
+        - "chi_phone_binary"
+        - "chi_email_binary"
+        - "fam_meet_binary"
+        - "fam_phone_binary"
+        - "fam_email_binary"
+        - "fri_meet_binary"
+        - "fri_phone_binary"
+        - "fri_email_binary"
+        - "charity_binary"
+        - "edu_act_binary"
+        - "sport_social_binary"
+        - "non_religious_binary"
+        - "religious_binary"
+        - "cntct_neighb"
+    
+    # Decision-level: which methodological choices predict larger/smaller effects?
+    decisions:
+      - "score_type"      # continuous, tertile, quartile, quintile, median
+      - "is_weekly"       # weekly vs. monthly cutoff
+      - "n_items"         # number of items in score
+  
+  # Outcome measures
+  outcomes:
+    # Continuous: effect size
+    continuous:
+      - "delta"           # Effect estimate (beta coefficient)
+    
+    # Binary: direction of effect
+    binary:
+      - "sign_binary"     # 1 = harmful (delta < 0), 0 = beneficial (delta >= 0)
+  
+  # Models
+  models:
+    # Continuous outcome models
+    continuous:
+      - predictor_family: "items"
+        outcome: "delta"
+        weight_schemes: ["weighted", "unweighted"]
+        engine: "biglm"  # Streaming linear regression
+      
+      - predictor_family: "decisions"
+        outcome: "delta"
+        weight_schemes: ["weighted", "unweighted"]
+        engine: "biglm"
+    
+    # Binary outcome models
+    binary:
+      - predictor_family: "items"
+        outcome: "sign_binary"
+        weight_schemes: ["unweighted"]
+        engine: "bigglm"  # Streaming logistic regression
+      
+      - predictor_family: "decisions"
+        outcome: "sign_binary"
+        weight_schemes: ["unweighted"]
+        engine: "glm"  # GLM on grouped counts
+  
+  # Weighting schemes
+  weights:
+    weighted: "1 / se^2"      # Inverse variance weighting
+    unweighted: "1"           # Equal weight for all specifications
+  
+  # Computational settings
+  computation:
+    chunk_size: 50000         # Rows per chunk for streaming models
+    handle_separation: true   # Flag models with complete separation
+    min_events: 10            # Minimum events for binary models
+
+# =======================
+# COMPUTATIONAL SETTINGS
+# =======================
+computation:
+  # Parallelization
+  parallel:
+    default_workers: 8        # Default for local/interactive
+    use_nslots: true          # Use SGE NSLOTS if available
+    use_ncpus: true           # Use SLURM_CPUS_PER_TASK if available
+    psock_cluster: true       # Use PSOCK cluster (cross-platform)
+  
+  # I/O settings
+  io:
+    compression: "xz"           # RDS compression method
+    atomic_writes: true         # Use .tmp → rename pattern
+    validate_after_write: true  # Check RDS is readable after writing
+  
+  # Memory management
+  memory:
+    max_vsize: "100GB"            # R_MAX_VSIZE
+    future_max_globals: "1000MB"  # future.globals.maxSize
+  
+  # Thread safety (prevent oversubscription)
+  threads:
+    omp: 1
+    openblas: 1
+    mkl: 1
+    veclib: 1
+    numexpr: 1
+    blis: 1
+
+# ==================
+# OUTPUT FORMATTING
+# ==================
+output:
+  # Figures
+  figures:
+    dpi: 300
+    width: 10  # inches
+    height: 8
+    format: ["png", "pdf"]
+    
+  # Tables
+  tables:
+    format: "csv"
+    decimal_places: 3
+    
+  # Logging
+  logging:
+    level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+    timestamp: true
+    show_progress: true
+    

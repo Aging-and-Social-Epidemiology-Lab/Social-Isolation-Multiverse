@@ -1,0 +1,193 @@
+# config/paths.yml
+# Central configuration for all file paths in the multiverse pipeline
+# All output paths are RELATIVE to out_root
+
+# ==============
+# PROJECT ROOTS
+# ==============
+code_root: "/restricted/projectnb/gly-ukb/multiverse/code"
+out_root: "/restricted/projectnb/gly-ukb/multiverse/output"
+
+
+# ================
+# RAW DATA INPUTS 
+# ================
+inputs:
+  # RAND HRS longitudinal file (1992-2020)
+  rand_hrs: "/restricted/project/gly-ukb/HRS social isolation and dementia project/output/Andrew/Data/randhrs1992_2020v1_archive_SAS/randhrs1992_2020v1.sas7bdat"
+  
+  # HRS "fat" files (LBQ + social activity items)
+  fat_2008: "/restricted/project/gly-ukb/HRS social isolation and dementia project/output/Andrew/Data/HRS Fat Files/h08f3a_SAS/h08f3a.sas7bdat"
+  fat_2010: "/restricted/project/gly-ukb/HRS social isolation and dementia project/output/Andrew/Data/HRS Fat Files/hd10f6a_SAS/hd10f6a.sas7bdat"
+  
+  # Langa-Weir imputed cognition file (1995-2020)
+  langa: "/restricted/project/gly-ukb/HRS social isolation and dementia project/output/Andrew/Data/LangaWeir2020v2/cogfinalimp_9520wide.sas7bdat"
+  
+  # HRS tracker file (weights, eligibility)
+  tracker: "/restricted/project/gly-ukb/HRS social isolation and dementia project/output/Andrew/Data/trk2022v2/trk2022tr_r.sas7bdat"
+
+
+# =====================================
+# STAGE OUTPUTS (relative to out_root)
+# =====================================
+outputs:
+  
+  # ---------------------------
+  # Stage 01: Data Preparation
+  # ---------------------------
+  stage_01:
+    # Main analytic dataset (analysis-ready panel used downstream)
+    hrs_cleaned: "01_data_prep/hrs_cleaned.rds"
+
+  # ---------------------------
+  # Stage 02: Score Generation
+  # ---------------------------
+  stage_02:
+    # Directories
+    combinations_dir: "02_score_generation/combinations"
+    scores_full_dir: "02_score_generation/multiverse_scores"
+    scores_full_chunks: "02_score_generation/multiverse_scores/chunks"
+    scores_full_stats_chunks: "02_score_generation/multiverse_scores/stats_chunks"
+
+    scores_ipw_dir: "02_score_generation/ipw_scores"
+    scores_ipw_chunks: "02_score_generation/ipw_scores/chunks"
+
+    # Specific files
+    combinations_monthly: "02_score_generation/combinations/combinations_m_full.rds"
+    combinations_weekly: "02_score_generation/combinations/combinations_w_full.rds"
+    combinations_literature: "02_score_generation/combinations/combinations_lit.rds"
+    scores_literature: "02_score_generation/literature_scores_baseline.rds"
+
+    # Baseline scoring inputs (baseline-only, derived variables for scoring)
+    hrs_score_gen: "02_score_generation/hrs_score_gen.rds"
+
+    # Analytical datasets
+    hrs_analytic: "02_score_generation/hrs_analytic.rds"
+    hrs_analytic_lagged: "02_score_generation/hrs_analytic_lagged.rds"
+
+    # Manifests
+    manifest_full: "02_score_generation/multiverse_scores/manifest_full.rds"
+    manifest_ipw: "02_score_generation/ipw_scores/manifest_ipw.rds"
+
+    # FULL stats (combined)
+    score_summary_stats: "02_score_generation/score_summary_stats.rds"
+
+    # Unified index across FULL + LIT
+    score_index_full_vs_lit: "02_score_generation/score_index_full_vs_lit.rds"
+    score_index_full_vs_lit_csv: "02_score_generation/score_index_full_vs_lit.csv"
+
+    # IPW sampling outputs
+    ipw_sampled_scores_meta: "02_score_generation/ipw_scores/ipw_sampled_scores_meta.rds"
+    ipw_sampled_scores_summary: "02_score_generation/ipw_scores/ipw_sampled_scores_summary.csv"
+  
+  # ------------------------
+  # Stage 03: Main Analysis
+  # ------------------------
+  stage_03:
+    # Results directories
+    level_results: "03_main_analysis/level_results"
+    decline_results: "03_main_analysis/decline_results"
+    
+    # Optional: Check logs
+    level_checks: "03_main_analysis/level_checks"
+    decline_checks: "03_main_analysis/decline_checks"
+  
+  # --------------------------------------------------------------------------
+  # Stage 04: Results Processing & Visualization
+  # --------------------------------------------------------------------------
+  stage_04:
+    # Processed results
+    processed_dir: "04_results/processed"
+    preprocessed_level: "04_results/processed/preprocessed_level.rds"
+    preprocessed_decline: "04_results/processed/preprocessed_decline.rds"
+    
+    # Figures
+    figures_dir: "04_results/figures"
+    figures_main: "04_results/figures/main"
+    figures_flowcharts: "04_results/figures/flowcharts"
+    
+    # Tables
+    tables_dir: "04_results/tables"
+    table_one: "04_results/tables/table_one.csv"
+    si_prevalence: "04_results/tables/si_item_prevalence.csv"
+    effect_ranges: "04_results/tables/effect_estimate_ranges.csv"
+  
+  # -------------------------------------
+  # Stage 05: Sensitivity Analysis (IPW)
+  # -------------------------------------
+  stage_05:
+    # IPW scores
+    ipw_scores_dir: "05_sensitivity_analysis/ipw_scores"
+    ipw_scores_chunks: "05_sensitivity_analysis/ipw_scores/chunks"
+    
+    # IPW weights
+    weights_dir: "05_sensitivity_analysis/weights"
+    weights_chunks: "05_sensitivity_analysis/weights/chunks"
+    weight_summary: "05_sensitivity_analysis/weights/ipw_weight_summary.rds"
+    weight_by_year: "05_sensitivity_analysis/weights/ipw_weight_by_year.rds"
+    diagnostics_chunks: "05_sensitivity_analysis/diagnostics/chunks"
+    
+    # IPW analysis results
+    results_dir: "05_sensitivity_analysis/results"
+    level_results: "05_sensitivity_analysis/results/level"
+    level_results_chunks: "05_sensitivity_analysis/results/level/chunks"
+    decline_results: "05_sensitivity_analysis/results/decline"
+    decline_results_chunks: "05_sensitivity_analysis/results/decline/chunks"
+    preprocessed_level: "05_sensitivity_analysis/results/ipw_preprocessed_level.rds"
+    preprocessed_decline: "05_sensitivity_analysis/results/ipw_preprocessed_decline.rds"
+
+    # QC outputs
+    qc_dir: "05_sensitivity_analysis/qc"
+    qc_level_full: "05_sensitivity_analysis/qc/ipw_qc_level_full.rds"
+    qc_decline_full: "05_sensitivity_analysis/qc/ipw_qc_decline_full.rds"
+    qc_level_summary: "05_sensitivity_analysis/qc/ipw_qc_level_summary.csv"
+    qc_decline_summary: "05_sensitivity_analysis/qc/ipw_qc_decline_summary.csv"
+    qc_level_multiplicity: "05_sensitivity_analysis/qc/ipw_qc_level_multiplicity.csv"
+    qc_decline_multiplicity: "05_sensitivity_analysis/qc/ipw_qc_decline_multiplicity.csv"    
+    
+    # Figures
+    figures_dir: "05_sensitivity_analysis/figures"
+    figures_weights: "05_sensitivity_analysis/figures/weight_distributions"
+    figures_sensitivity: "05_sensitivity_analysis/figures/sensitivity_plots"
+  
+  # ---------------------------------
+  # Stage 06: Specification Analysis
+  # ---------------------------------
+  stage_06:
+    # Chunked multiverse results (06A prechunk -> model fitting input)
+    multiverse_results_chunked: "06_specification_analysis/results/meta_chunks"
+  
+    # Per-task slot outputs (06A array -> 06B consolidation input)
+    results_slots_dir: "06_specification_analysis/results/slots"
+  
+    # Consolidated output (06B writes, downstream consumers read)
+    results_dir:  "06_specification_analysis/results"
+    results_all:  "06_specification_analysis/results/exploratory_results.rds"
+  
+    # Summaries (06B)
+    summaries_dir:      "06_specification_analysis/summaries"
+    top_predictors:     "06_specification_analysis/summaries/top_predictors.csv"
+    variance_explained: "06_specification_analysis/summaries/variance_explained.csv"
+  
+    # Figures (06B)
+    figures_summary:       "06_specification_analysis/figures"
+
+# =======================================
+# LOG DIRECTORIES (relative to out_root)
+# =======================================
+logs:
+  # Job submission logs (SGE/SLURM output)
+  jobs: "logs/jobs"
+  
+  # Stage-specific diagnostic logs
+  stage_01: "logs/01_data_prep"
+  stage_02: "logs/02_score_generation"
+  stage_03: "logs/03_main_analysis"
+  stage_04: "logs/04_results"
+  stage_05: "logs/05_sensitivity_analysis"
+  stage_06: "logs/06_specification_analysis"
+  
+  # Error/warning logs
+  errors: "logs/errors"
+  warnings: "logs/warnings"
+  
