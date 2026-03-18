@@ -1,0 +1,10 @@
+name: level-dashboard
+title:
+username: aphil
+account: aphil
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 16767354
+bundleId: 11723206
+url: https://aphil.shinyapps.io/level-dashboard/
+version: 1
