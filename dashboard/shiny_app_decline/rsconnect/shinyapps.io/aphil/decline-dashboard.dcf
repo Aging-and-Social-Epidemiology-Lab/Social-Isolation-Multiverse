@@ -1,0 +1,10 @@
+name: decline-dashboard
+title:
+username: aphil
+account: aphil
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 16767704
+bundleId: 11723230
+url: https://aphil.shinyapps.io/decline-dashboard/
+version: 1
