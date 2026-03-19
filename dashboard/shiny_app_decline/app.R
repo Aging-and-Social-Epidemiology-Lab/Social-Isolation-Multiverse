@@ -1,14 +1,5 @@
 # app.R
 # Dashboard: DECLINE results (expanded × min_obs) queried from disk via DuckDB (Parquet)
-# ------------------------------------------------------------------------------
-# UPDATED (this revision):
-# - Removes the Meeting frequency cut-off filter entirely
-# - Keeps Volunteer work under Community Engagement as a simple:
-#     All specifications / Included / Excluded
-#   (NOT governed by group_participation)
-# - Keeps precomputed samples in S3 + sample chooser/button
-# - Keeps global_meta.parquet startup summary behavior
-# ------------------------------------------------------------------------------
 
 suppressPackageStartupMessages({
   library(shiny)
