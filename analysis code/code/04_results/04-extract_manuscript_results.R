@@ -513,25 +513,70 @@ if (!is.null(score_index)) {
   say("[G02] n_full base scores = ", n_full, " | n_binary = ", n_binary_total)
 }
 
-# Proportion isolated range and max n isolated (from score_obs in preprocessed_level)
+# Proportion isolated range and distribution summaries (from score_obs in preprocessed_level)
 # score_obs = mean(binary_exposure_variable) for binary score types
 if (!is.null(pre_lvl)) {
   bin_rows <- pre_lvl %>%
     filter(score_type != "continuous", is.finite(score_obs), source_tag == "full")
   
   if (nrow(bin_rows)) {
+    prop_min <- min(bin_rows$score_obs, na.rm = TRUE)
+    prop_max <- max(bin_rows$score_obs, na.rm = TRUE)
+    prop_mean <- mean(bin_rows$score_obs, na.rm = TRUE)
+    prop_q <- as.numeric(quantile(bin_rows$score_obs, probs = c(0.25, 0.5, 0.75), na.rm = TRUE))
+    prop_q25 <- prop_q[1]
+    prop_median <- prop_q[2]
+    prop_q75 <- prop_q[3]
+    prop_iqr <- IQR(bin_rows$score_obs, na.rm = TRUE)
+    
     g02$prop_min <- .row("G02", "Binary Prevalence", "prop_iso_min",
                          "Min proportion isolated across binary operationalizations (level, full)",
                          analysis = "level", source_tag = "full",
-                         estimate   = min(bin_rows$score_obs, na.rm = TRUE),
-                         value_char = .f_pct(100 * min(bin_rows$score_obs, na.rm = TRUE), 1),
+                         estimate   = prop_min,
+                         value_char = .f_pct(100 * prop_min, 1),
                          notes      = "min(score_obs) for score_type != 'continuous'; score_obs = mean(binary var)")
+    
     g02$prop_max <- .row("G02", "Binary Prevalence", "prop_iso_max",
                          "Max proportion isolated across binary operationalizations (level, full)",
                          analysis = "level", source_tag = "full",
-                         estimate   = max(bin_rows$score_obs, na.rm = TRUE),
-                         value_char = .f_pct(100 * max(bin_rows$score_obs, na.rm = TRUE), 1),
-                         notes      = "max(score_obs) — expected ~50% from median cutoff")
+                         estimate   = prop_max,
+                         value_char = .f_pct(100 * prop_max, 1),
+                         notes      = "max(score_obs) across full binary operationalizations")
+    
+    g02$prop_mean <- .row("G02", "Binary Prevalence", "prop_iso_mean",
+                          "Mean proportion isolated across binary operationalizations (level, full)",
+                          analysis = "level", source_tag = "full",
+                          estimate   = prop_mean,
+                          value_char = .f_pct(100 * prop_mean, 1),
+                          notes      = "mean(score_obs) for score_type != 'continuous'; score_obs = mean(binary var)")
+    
+    g02$prop_q25 <- .row("G02", "Binary Prevalence", "prop_iso_q25",
+                         "25th percentile of proportion isolated across binary operationalizations (level, full)",
+                         analysis = "level", source_tag = "full",
+                         estimate   = prop_q25,
+                         value_char = .f_pct(100 * prop_q25, 1),
+                         notes      = "quantile(score_obs, 0.25) for score_type != 'continuous'")
+    
+    g02$prop_median <- .row("G02", "Binary Prevalence", "prop_iso_median",
+                            "Median proportion isolated across binary operationalizations (level, full)",
+                            analysis = "level", source_tag = "full",
+                            estimate   = prop_median,
+                            value_char = .f_pct(100 * prop_median, 1),
+                            notes      = "median(score_obs) for score_type != 'continuous'")
+    
+    g02$prop_q75 <- .row("G02", "Binary Prevalence", "prop_iso_q75",
+                         "75th percentile of proportion isolated across binary operationalizations (level, full)",
+                         analysis = "level", source_tag = "full",
+                         estimate   = prop_q75,
+                         value_char = .f_pct(100 * prop_q75, 1),
+                         notes      = "quantile(score_obs, 0.75) for score_type != 'continuous'")
+    
+    g02$prop_iqr <- .row("G02", "Binary Prevalence", "prop_iso_iqr",
+                         "IQR of proportion isolated across binary operationalizations (level, full)",
+                         analysis = "level", source_tag = "full",
+                         estimate   = prop_iqr,
+                         value_char = .f_pct(100 * prop_iqr, 1),
+                         notes      = "IQR(score_obs) = Q3 - Q1 for score_type != 'continuous'")
   }
   
   # Max n isolated under median cutoff
@@ -579,7 +624,6 @@ if (!is.null(lit_scores)) {
 }
 
 all_groups$G02 <- bind_rows(g02)
-
 # ==============================================================================
 # G03 — Cognitive Level Main Results (full, min_obs)
 # ==============================================================================
@@ -649,6 +693,30 @@ if (!is.null(spec_by_cf)) {
                                   notes="max(years_age_max) across calibration scores")
       }
     }
+  }
+}
+if (!is.null(pre_lvl)) {
+  lvl_mean_rows <- pre_lvl %>%
+    filter(
+      tolower(source_tag)  == "full",
+      tolower(model_type)  == "expanded",
+      tolower(cf_scenario) == CF_PRIMARY,
+      is.finite(delta)
+    )
+  
+  if (nrow(lvl_mean_rows)) {
+    mean_delta_lvl <- mean(lvl_mean_rows$delta, na.rm = TRUE)
+    
+    g03$expanded_mean_delta <- .row(
+      "G03", "Level Main Results", "level_full_expanded_mean_delta",
+      "Mean delta across level specifications (full, expanded, min_obs)",
+      analysis = "level", source_tag = "full",
+      model_type = "expanded", cf_scenario = CF_PRIMARY,
+      estimate   = mean_delta_lvl,
+      n          = nrow(lvl_mean_rows),
+      value_char = .f(mean_delta_lvl, 4),
+      notes      = "mean(delta) from preprocessed_level filtered to source_tag='full', model_type='expanded', cf_scenario=CF_PRIMARY"
+    )
   }
 }
 
@@ -741,6 +809,32 @@ if (!is.null(spec_by_cf)) {
   g06$pooled_sig_pos  <- sr_pool$pos
   g06$pooled_sig_null <- sr_pool$null
   g06$pooled_sig_neg  <- sr_pool$neg
+}
+
+# Mean delta for abstract text: decline, full, expanded, min_obs
+if (!is.null(pre_dec)) {
+  dec_mean_rows <- pre_dec %>%
+    filter(
+      tolower(source_tag)  == "full",
+      tolower(model_type)  == "expanded",
+      tolower(cf_scenario) == CF_PRIMARY,
+      is.finite(delta)
+    )
+  
+  if (nrow(dec_mean_rows)) {
+    mean_delta_dec <- mean(dec_mean_rows$delta, na.rm = TRUE)
+    
+    g06$expanded_mean_delta <- .row(
+      "G06", "Decline Main Results", "decline_full_expanded_mean_delta",
+      "Mean delta across decline specifications (full, expanded, min_obs)",
+      analysis = "decline", source_tag = "full",
+      model_type = "expanded", cf_scenario = CF_PRIMARY,
+      estimate   = mean_delta_dec,
+      n          = nrow(dec_mean_rows),
+      value_char = .f(mean_delta_dec, 5),
+      notes      = "mean(delta) from preprocessed_decline filtered to source_tag='full', model_type='expanded', cf_scenario=CF_PRIMARY"
+    )
+  }
 }
 
 all_groups$G06 <- bind_rows(g06)
