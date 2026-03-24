@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02D-compute_literature_scores.R (LIT, STATS, INDEX, IPW Manifest)
-## DATE    : 09-FEB-2026
+
 ##
 ## PURPOSE:
 ##   1) Compute baseline literature scores (Crowe, Lyu, Peng-Roth, Quach, Kotwal)
