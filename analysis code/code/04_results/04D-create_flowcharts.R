@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04D_create_flowcharts.R
 ## DATE    : 17-FEB-2026
-## AUTHORS : Dylan Tran, Ruijia Chen, Andrew Philips
 ##
 ## ROLE
 ##   • Generate Stage 04 flowchart figures (Nature Human Behaviour style):
