@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02A-generate_combinations.R
 ## DATE    : 09-FEB-2026
-## AUTHORS : Ruijia Chen, Dylan Tran
 ##
 ## ROLE
 ##   • Generate RDS files containing STRING-ONLY score *definitions* (no scoring)
