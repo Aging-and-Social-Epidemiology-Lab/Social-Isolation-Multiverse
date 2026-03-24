@@ -1,4 +1,5 @@
 Social Isolation Multiverse Browser (Level)
+https://aphil.shinyapps.io/level-dashboard/
 
 This dashboard allows users to explore results from a multiverse analysis evaluating the
 impact of a hypothetical intervention that reduces social isolation on levels of cognitive
