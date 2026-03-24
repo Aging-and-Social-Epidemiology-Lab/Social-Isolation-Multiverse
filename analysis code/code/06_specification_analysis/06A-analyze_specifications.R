@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 06_specification_analysis/06A-analyze_specifications.R
-## DATE    : 17-FEB-2026
+
 ##
 ## ROLE
 ##   Dual-mode script controlled by PRECHUNK_ONLY env var:
