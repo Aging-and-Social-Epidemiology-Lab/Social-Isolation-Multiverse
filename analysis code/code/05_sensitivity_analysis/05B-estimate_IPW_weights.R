@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 05_sensitivity_analysis/05B-estimate_IPW_weights.R
 ## DATE    : 17-FEB-2026
-## AUTHORS : Dylan Tran
 ##
 ## ROLE
 ##   • ARRAY SCRIPT (SGE qsub -t 1-N).
