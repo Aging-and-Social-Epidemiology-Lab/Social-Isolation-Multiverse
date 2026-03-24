@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 05_sensitivity_analysis/05E-generate_IPW_figures.R
-## DATE    : 22-FEB-2026
+
 ##
 ## ROLE
 ##   SGE TASK-ARRAY SCRIPT (tasks 1–11). Each task loads only its required
