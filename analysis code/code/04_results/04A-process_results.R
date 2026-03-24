@@ -1,8 +1,4 @@
 #################################################################################
-## =========================================
-## BOSTON UNIVERSITY SCHOOL OF PUBLIC HEALTH
-## DEPARTMENT OF EPIDEMIOLOGY
-## =========================================
 ## 
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
