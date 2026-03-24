@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 05_sensitivity_analysis/05-check_IPW_results.R
 ## DATE    : 21-FEB-2026
-## AUTHORS : Dylan Tran
 ##
 ## ROLE
 ##   • Post-run completeness check for ALL Stage 05 IPW array jobs:
