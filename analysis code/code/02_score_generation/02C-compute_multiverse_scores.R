@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02C-compute_multiverse_scores.R (FULL, Task Array compatible)
 ## DATE    : 09-FEB-2026
-## AUTHOR  : Dylan Tran
 ##
 ## ROLE
 ##   • ARRAY SCRIPT ONLY (qsub -t ...)
