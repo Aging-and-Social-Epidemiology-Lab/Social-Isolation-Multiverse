@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04C-extract_and_tables.R
 ## DATE    : 15-FEB-2026
-## AUTHORS : Dylan Tran, Ruijia Chen, Andrew Philips
 ##
 ## ROLE
 ##   - Generate Stage 04 tables and extracted summaries used for manuscript text:
