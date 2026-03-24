@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 05_sensitivity_analysis/05D-process_IPW_results.R
 ## DATE    : 17-FEB-2026
-## AUTHORS : Dylan Tran
 ##
 ## ROLE
 ##   • NON-ARRAY SCRIPT. Run once after all 05C array tasks are complete
