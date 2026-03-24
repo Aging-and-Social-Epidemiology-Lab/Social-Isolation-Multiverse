@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02C-compute_multiverse_scores.R (FULL, Task Array compatible)
-## DATE    : 09-FEB-2026
+
 ##
 ## ROLE
 ##   • ARRAY SCRIPT ONLY (qsub -t ...)
