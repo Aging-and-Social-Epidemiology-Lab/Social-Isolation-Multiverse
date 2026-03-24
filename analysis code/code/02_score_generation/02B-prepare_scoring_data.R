@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02B-prepare_scoring_data.R
-## DATE    : 09-FEB-2026
+
 ##
 ## ROLE
 ##   • Prepare analysis-ready scoring inputs from the Stage 01 analytic dataset by:
