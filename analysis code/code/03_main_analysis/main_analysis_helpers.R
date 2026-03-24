@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 03_main_analysis/helpers.R
-## DATE    : 13-FEB-2026
+
 ##
 ## ROLE
 ##   * Provide shared helper functions used by Stage 03 main analysis scripts:
