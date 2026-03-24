@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 03_main_analysis/config.R
-## DATE    : 13-FEB-2026
+
 ##
 ## ROLE
 ##   * Centralize Stage 03 configuration for cognitive level/decline analyses by:
