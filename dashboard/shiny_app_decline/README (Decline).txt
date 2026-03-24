@@ -1,5 +1,4 @@
 Social Isolation Multiverse Browser (Decline)
-https://aphil.shinyapps.io/decline-dashboard/
 
 This dashboard allows users to explore results from a multiverse analysis evaluating the
 impact of a hypothetical intervention that reduces social isolation on rate of decline in cognitive
