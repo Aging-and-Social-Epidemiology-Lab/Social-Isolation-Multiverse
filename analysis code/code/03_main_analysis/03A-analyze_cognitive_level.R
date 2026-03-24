@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 03_main_analysis/03A-analyze_cognitive_level.R
-## DATE    : 13-FEB-2026
 ##
 ## ROLE
 ##   * Estimate multiverse results for cognitive LEVEL using linear mixed models:
