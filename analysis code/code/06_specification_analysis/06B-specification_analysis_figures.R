@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 06_specification_analysis/06B-generate_specification_figures.R
 ## DATE    : 17-FEB-2026
-## AUTHORS : Dylan Tran, Andrew Philips
 ##
 ## ROLE
 ##   Non-array script. Run once after ALL 8 tasks of 06A have completed.
