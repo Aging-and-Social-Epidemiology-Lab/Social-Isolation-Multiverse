@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04D_create_flowcharts.R
-## DATE    : 17-FEB-2026
+
 ##
 ## ROLE
 ##   • Generate Stage 04 flowchart figures (Nature Human Behaviour style):
