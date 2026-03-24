@@ -125,10 +125,10 @@ dashboard/
 RUNNING THE DASHBOARD (BROWSER)
 
 Level:
-https://aphil.shinyapps.io/level-dashboard/
+https://aip12.shinyapps.io/level-dashboard/
 
 Decline:
-https://aphil.shinyapps.io/decline-dashboard/
+https://aip12.shinyapps.io/decline-dashboard/
 
 --------------------------------------------------
 
