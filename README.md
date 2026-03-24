@@ -36,7 +36,6 @@ All analyses use data from the Health and Retirement Study (HRS), a nationally r
 SOFTWARE REQUIREMENTS
 
 Analyses were conducted in R (version 4.4.0) on a shared computing cluster.
-
 Required packages include:
 - tidyverse
 - shiny
