@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 06_specification_analysis/06A-analyze_specifications.R
 ## DATE    : 17-FEB-2026
-## AUTHORS : Dylan Tran
 ##
 ## ROLE
 ##   Dual-mode script controlled by PRECHUNK_ONLY env var:
