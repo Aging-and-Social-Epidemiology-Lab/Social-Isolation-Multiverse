@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04B-plot_main_results.R
-## DATE    : 15-FEB-2026
+
 ##
 ## ROLE
 ##   * Generate Stage 04 figures:
