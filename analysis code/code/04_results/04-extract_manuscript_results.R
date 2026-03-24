@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04-extract_manuscript_results.R
-## DATE    : 16-MAR-2026
+
 ##
 ## ROLE
 ##   Programmatically extract every point estimate cited in the manuscript text,
