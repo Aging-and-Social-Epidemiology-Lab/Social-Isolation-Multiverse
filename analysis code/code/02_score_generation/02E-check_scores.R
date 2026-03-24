@@ -8,7 +8,6 @@
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02E-check_score_generation.R
 ## DATE    : 03-MAR-2026
-## AUTHORS : Dylan Tran
 ##
 ## ROLE
 ##   * Post-run completeness check for Stage 02 score generation:
