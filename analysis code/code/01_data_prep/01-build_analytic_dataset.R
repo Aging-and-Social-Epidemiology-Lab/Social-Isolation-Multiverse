@@ -3,7 +3,7 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 01-build_analytic_dataset.R
-## DATE    : 09-FEB-2026
+
 ##
 ## ROLE
 ##   • Build a cleaned, person–year HRS dataset for social isolation multiverse
