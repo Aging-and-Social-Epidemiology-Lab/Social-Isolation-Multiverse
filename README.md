@@ -13,14 +13,13 @@ Into the Social Isolation Multiverse: Evaluating How Operational Definitions Inf
 
 REPOSITORY STRUCTURE
 
-Social-Isolation-Multiverse/
-│
-├── code/
-│
-└── dashboard/
-    ├── code/
-    ├── shiny_app_level/
-    └── shiny_app_decline/
+The repository contains two main components:
+
+- code/ : analysis pipeline scripts
+- dashboard/ :
+  - code/ : dashboard data preparation scripts
+  - shiny_app_level/ : Shiny app for cognitive level results
+  - shiny_app_decline/ : Shiny app for cognitive decline results
 
 ==================================================
 
@@ -107,20 +106,21 @@ ANALYSIS WORKFLOW
 PART 2: INTERACTIVE DASHBOARD
 
 dashboard/
-├── code/
-│   ├── compute_stats.R
-│   ├── compute_stats_decline.R
-│   ├── lookup_parquet_level.R
-│   ├── lookup_parquet_level.sh
-│   ├── lookup_parquet_decline.R
-│   ├── lookup_parquet_decline.sh
-│   ├── random_samples.R
-│   ├── random_sampled_decline.R
-│   ├── static_view.R
-│   └── static_view_decline.R
-│
-├── shiny_app_level/
-└── shiny_app_decline/
+
+- code/ :
+  - compute_stats.R
+  - compute_stats_decline.R
+  - lookup_parquet_level.R
+  - lookup_parquet_level.sh
+  - lookup_parquet_decline.R
+  - lookup_parquet_decline.sh
+  - random_samples.R
+  - random_sampled_decline.R
+  - static_view.R
+  - static_view_decline.R
+
+- shiny_app_level/
+- shiny_app_decline/
 
 --------------------------------------------------
 
