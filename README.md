@@ -8,7 +8,7 @@ OVERVIEW
 
 This repository contains the replication code and interactive dashboard for:
 
-Into the Social Isolation Multiverse: Evaluating How Operational Definitions Influence Estimates of a Hypothetical Social Isolation Intervention on Cognitive Aging
+How Operational Definitions of Social Isolation Shape Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
 
 ==================================================
 
