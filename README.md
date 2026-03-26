@@ -1,4 +1,4 @@
-How Operational Definitions of Social Isolation Shape Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
+How Operational Definitions of Social Isolation Influence Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
 
 Replication Code and Interactive Dashboard
 
@@ -8,7 +8,7 @@ OVERVIEW
 
 This repository contains the replication code and interactive dashboard for:
 
-How Operational Definitions of Social Isolation Shape Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
+How Operational Definitions of Social Isolation Influence Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
 
 ==================================================
 
