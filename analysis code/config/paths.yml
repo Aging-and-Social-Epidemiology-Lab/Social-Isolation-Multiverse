@@ -79,6 +79,11 @@ outputs:
     # IPW sampling outputs
     ipw_sampled_scores_meta: "02_score_generation/ipw_scores/ipw_sampled_scores_meta.rds"
     ipw_sampled_scores_summary: "02_score_generation/ipw_scores/ipw_sampled_scores_summary.csv"
+    
+    sample_scores_dir:     "02_score_generation/sample_scores"
+    manifest_sample:       "02_score_generation/sample_scores/manifest_sample.rds"
+    sample_scores_meta:    "02_score_generation/sample_scores/sample_scores_meta.rds"
+    sample_scores_summary: "02_score_generation/sample_scores/sample_scores_summary.csv"
   
   # ------------------------
   # Stage 03: Main Analysis
@@ -91,6 +96,8 @@ outputs:
     # Optional: Check logs
     level_checks: "03_main_analysis/level_checks"
     decline_checks: "03_main_analysis/decline_checks"
+    
+    sample_scores_chunks:  "03_main_analysis/sample_scores/chunks"
   
   # --------------------------------------------------------------------------
   # Stage 04: Results Processing & Visualization
@@ -103,7 +110,7 @@ outputs:
     
     # Figures
     figures_dir: "04_results/figures"
-    figures_main: "04_results/figures/main"
+    figures_main: "04_results/figures_v2/main"
     figures_flowcharts: "04_results/figures/flowcharts"
     
     # Tables
