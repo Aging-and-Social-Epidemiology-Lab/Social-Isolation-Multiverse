@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 06_specification_analysis/06B-generate_specification_figures.R
-
 ##
 ## ROLE
 ##   Non-array script. Run once after ALL 8 tasks of 06A have completed.
@@ -278,7 +277,7 @@ log_info("=== STEP 3: FIGURES ===")
 
 W_1COL_IN <- 88  / 25.4
 W_2COL_IN <- 180 / 25.4
-FIG_DPI   <- 300L
+FIG_DPI   <- 600L #AiP 11/25 changed from 300 to 600 
 
 SLOT_FIG_W    <- 5.4
 SLOT_FIG_H    <- 6.6
@@ -750,9 +749,9 @@ SLOT_META <- data.table(
 
 slot_xtype <- list("delta", "OR", "delta", "OR")
 slot_xlab  <- list(
-  "Delta coefficient",
+  "Meta-regression coefficient",
   "log(OR) for \u0394 < 0",
-  "Delta coefficient",
+  "Meta-regression coefficient",
   "log(OR) for \u0394 < 0"
 )
 
