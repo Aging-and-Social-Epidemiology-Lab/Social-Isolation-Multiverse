@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02C-compute_multiverse_scores.R (FULL, Task Array compatible)
-
 ##
 ## ROLE
 ##   • ARRAY SCRIPT ONLY (qsub -t ...)
@@ -130,10 +129,10 @@ derive_all <- function(std_scores) {
     t2    = t2,
     qnt80 = qnt80,
     med   = med,
-    tert  = .as_int01(std_scores > t2),
-    quart = .as_int01(std_scores > q3),
-    quint = .as_int01(std_scores > qnt80),
-    medi  = .as_int01(std_scores > med)
+    tert  = .as_int01(std_scores >= t2),
+    quart = .as_int01(std_scores >= q3),
+    quint = .as_int01(std_scores >= qnt80),
+    medi  = .as_int01(std_scores >= med)
   )
 }
 

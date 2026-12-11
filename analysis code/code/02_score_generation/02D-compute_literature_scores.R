@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 02D-compute_literature_scores.R (LIT, STATS, INDEX, IPW Manifest)
-
 ##
 ## PURPOSE:
 ##   1) Compute baseline literature scores (Crowe, Lyu, Peng-Roth, Quach, Kotwal)
@@ -22,7 +21,7 @@
 ##   IPW_SCORE_CHUNK_SIZE (default 100)
 ##   IPW_FRACTION         (default 0.05)
 ##   IPW_MIN_N            (default 1000)
-##   IPW_SEED             (default unset -> NULL)
+##   IPW_SEED             (default 42)
 ################################################################################
 
 options(scipen = 999, digits = 4)
@@ -65,14 +64,13 @@ if (is.na(IPW_FRACTION) || IPW_FRACTION <= 0 || IPW_FRACTION > 1) IPW_FRACTION <
 IPW_MIN_N <- suppressWarnings(as.integer(Sys.getenv("IPW_MIN_N", unset = "1000")))
 if (is.na(IPW_MIN_N) || IPW_MIN_N < 1) IPW_MIN_N <- 1000L
 
-ipw_seed_raw <- Sys.getenv("IPW_SEED", unset = "")
-IPW_SEED <- if (nzchar(ipw_seed_raw)) suppressWarnings(as.integer(ipw_seed_raw)) else NULL
-if (!is.null(IPW_SEED) && is.na(IPW_SEED)) IPW_SEED <- NULL
+IPW_SEED <- suppressWarnings(as.integer(Sys.getenv("IPW_SEED", "42")))
+if (is.na(IPW_SEED)) IPW_SEED <- 42L
 
 log_info("[ENV] IPW_SCORE_CHUNK_SIZE=", IPW_SCORE_CHUNK_SIZE,
          " | IPW_FRACTION=", IPW_FRACTION,
          " | IPW_MIN_N=", IPW_MIN_N,
-         " | IPW_SEED=", ifelse(is.null(IPW_SEED), "NULL", as.character(IPW_SEED)))
+         " | IPW_SEED=", IPW_SEED)
 
 # ----------------------------------------------
 # Paths (all anchored to out_root via get_path)
@@ -434,10 +432,8 @@ build_ipw_manifest <- function(score_index_rds, ipw_fraction, ipw_min_n, ipw_see
   idx_full <- score_index[source_tag == "full"]
   if (!nrow(idx_full)) stop("[FATAL] No FULL scores found in score_index.")
   
-  if (!is.null(ipw_seed)) {
-    set.seed(as.integer(ipw_seed))
-    log_info("[IPW] Using seed: ", as.integer(ipw_seed))
-  }
+  set.seed(as.integer(ipw_seed))
+  log_info("[IPW] Using seed: ", as.integer(ipw_seed))
   
   n_full   <- nrow(idx_full)
   n_target <- max(ceiling(n_full * ipw_fraction), as.integer(ipw_min_n))
