@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 05_sensitivity_analysis/05E-generate_IPW_figures.R
-
 ##
 ## ROLE
 ##   SGE TASK-ARRAY SCRIPT (tasks 1–11). Each task loads only its required
@@ -82,6 +81,7 @@ suppressPackageStartupMessages({
   library(parallel)
   library(future)
   library(furrr)
+  library(epiR)
 })
 
 # -----------------------
@@ -393,21 +393,73 @@ theme_ipw <- function(base_size = 9) {
 }
 
 # Annotation data frame for 2×2 correlation (one label per cf_scenario × model_type cell)
+# Safe CCC helper: returns list(rho_c, lower, upper) or NAs on failure/degenerate input
+# Safe CCC helper: returns list(rho_c, lower, upper, c_b) or NAs on failure/degenerate input
+.safe_ccc <- function(x, y) {
+  ok <- is.finite(x) & is.finite(y)
+  x  <- x[ok]; y <- y[ok]
+  
+  if (length(x) < 2L || sd(x) == 0 || sd(y) == 0) {
+    return(list(rho_c = NA_real_, lower = NA_real_, upper = NA_real_, c_b = NA_real_))
+  }
+  
+  fit <- tryCatch(
+    epiR::epi.ccc(x, y, ci = "z-transform", conf.level = 0.95),
+    error = function(e) NULL
+  )
+  
+  if (is.null(fit)) return(list(rho_c = NA_real_, lower = NA_real_, upper = NA_real_, c_b = NA_real_))
+  
+  list(
+    rho_c = as.numeric(fit$rho.c$est),
+    lower = as.numeric(fit$rho.c$lower),
+    upper = as.numeric(fit$rho.c$upper),
+    c_b   = as.numeric(fit$C.b)
+  )
+}
+
+# Annotation data frame for 2×2 correlation (one label per cf_scenario × model_type cell)
+# Reports both Pearson's r (linear association) and Lin's CCC (agreement with the
+# line of identity), since the two answer different questions -- r is insensitive
+# to systematic shifts between unweighted and IPW-weighted estimates, CCC is not.
+# Annotation data frame for 2×2 correlation (one label per cf_scenario × model_type cell)
+# Reports Pearson's r (linear association), Lin's CCC (agreement with the line of
+# identity), and Lin's bias correction factor C.b (deviation of the best-fit line
+# from the 45-degree line; C.b = 1 indicates no such deviation; Lin 1989, p.258).
+# r is insensitive to systematic shifts between unweighted and IPW-weighted
+# estimates -- CCC and C.b are not.
+# Annotation data frame for 2×2 correlation (one label per cf_scenario × model_type cell)
+# Reports Pearson's r (linear association) and Lin's CCC (agreement with the line
+# of identity), since r is insensitive to systematic shifts between unweighted and
+# IPW-weighted estimates while CCC is not.
 .build_corr_ann <- function(df, x_col, y_col) {
   df |>
     dplyr::group_by(cf_scenario_label, model_type) |>
-    dplyr::summarise(
-      n = sum(is.finite(.data[[x_col]]) & is.finite(.data[[y_col]])),
-      r = if (dplyr::n() > 1L)
-        cor(.data[[x_col]], .data[[y_col]], use = "complete.obs")
-      else NA_real_,
-      .groups = "drop"
-    ) |>
+    dplyr::group_modify(~ {
+      x  <- .x[[x_col]]
+      y  <- .x[[y_col]]
+      ok <- is.finite(x) & is.finite(y)
+      n  <- sum(ok)
+      
+      r <- if (n > 1L) cor(x[ok], y[ok]) else NA_real_
+      ccc <- .safe_ccc(x, y)
+      
+      dplyr::tibble(n = n, r = r, rho_c = ccc$rho_c,
+                    ccc_lower = ccc$lower, ccc_upper = ccc$upper,
+                    c_b = ccc$c_b)
+    }) |>
+    dplyr::ungroup() |>
     dplyr::mutate(
-      label = dplyr::if_else(
-        is.finite(r),
-        sprintf("atop(\"r = %.3f\", \"n = %s\")", r, scales::label_comma()(n)),
-        sprintf("atop(\"r = NA\", \"n = %s\")",      scales::label_comma()(n))
+      label = dplyr::case_when(
+        is.finite(r) & is.finite(rho_c) ~ sprintf(
+          "atop(\"r = %.3f, ccc = %.3f\", \"n = %s\")",
+          r, rho_c, scales::label_comma()(n)
+        ),
+        is.finite(r) ~ sprintf(
+          "atop(\"r = %.3f, ccc = NA\", \"n = %s\")",
+          r, scales::label_comma()(n)
+        ),
+        TRUE ~ sprintf("atop(\"r = NA, ccc = NA\", \"n = %s\")", scales::label_comma()(n))
       )
     )
 }
