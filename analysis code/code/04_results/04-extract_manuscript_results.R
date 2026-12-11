@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04-extract_manuscript_results.R
-
 ##
 ## ROLE
 ##   Programmatically extract every point estimate cited in the manuscript text,
@@ -97,9 +96,14 @@ SCORE_INDEX_PATH <- abs_out(paths$outputs$stage_02$score_index_full_vs_lit)
 LIT_SCORES_PATH  <- abs_out(paths$outputs$stage_02$scores_literature)
 
 # --- Stage 04 ---
-PRE_LVL_PATH <- abs_out(paths$outputs$stage_04$preprocessed_level)
-PRE_DEC_PATH <- abs_out(paths$outputs$stage_04$preprocessed_decline)
-TABLES_DIR   <- abs_out(paths$outputs$stage_04$tables_dir)
+PRE_LVL_PATH  <- abs_out(paths$outputs$stage_04$preprocessed_level)
+PRE_DEC_PATH  <- abs_out(paths$outputs$stage_04$preprocessed_decline)
+TABLES_DIR    <- abs_out(paths$outputs$stage_04$tables_dir)
+PROCESSED_DIR <- abs_out(paths$outputs$stage_04$processed_dir)
+
+# Full binary-operationalization universe (ALL specs, built by 04B jobs 9-13,
+# before any level/decline model is fit). Used for "pre-analysis" prevalence.
+SEQ_RDS <- file.path(PROCESSED_DIR, "isolation_binary_sequence.rds.xz")
 
 # --- Stage 04C outputs (in tables_dir; not registered in paths.yml) ---
 TABLE1_PATH     <- file.path(TABLES_DIR, paste0("table1_combined_", scenario_suffix, ".csv"))
@@ -131,7 +135,8 @@ MASTER_RDS <- file.path(TABLES_DIR, "manuscript_extract.rds")
     "Stage 04C: spec_by_cf"  = SPEC_BY_CF_PATH,
     "Stage 04C: calib"       = CALIB_PATH,
     "Stage 05: ipw_level"    = IPW_LVL_PATH,
-    "Stage 05: ipw_decline"  = IPW_DEC_PATH
+    "Stage 05: ipw_decline"  = IPW_DEC_PATH,
+    "Stage 04B: seq_rds"     = SEQ_RDS
   )
   for (nm in names(paths_to_check)) {
     if (!file.exists(paths_to_check[[nm]])) {
@@ -402,6 +407,125 @@ Z95 <- 1.96
   bind_rows(rows)
 }
 
+# ------------------------------------------------------------------------------
+# 3b. Prevalence helpers (SI prevalence tracking: pre-analysis + level/decline)
+# ------------------------------------------------------------------------------
+
+# Distribution summary of a prevalence vector (proportions in [0,1])
+.prevalence_summary <- function(x) {
+  x <- x[is.finite(x)]
+  if (!length(x)) {
+    return(tibble(n = 0L, min = NA_real_, q25 = NA_real_, median = NA_real_,
+                  q75 = NA_real_, mean = NA_real_, max = NA_real_, iqr = NA_real_))
+  }
+  q <- as.numeric(stats::quantile(x, probs = c(0.25, 0.5, 0.75), na.rm = TRUE))
+  tibble(n = length(x), min = min(x), q25 = q[1], median = q[2],
+         q75 = q[3], mean = mean(x), max = max(x), iqr = q[3] - q[1])
+}
+
+# Grouped version -- one row per group, same columns as .prevalence_summary()
+.prevalence_summary_by <- function(df, value_col, ...) {
+  df %>%
+    filter(is.finite(.data[[value_col]])) %>%
+    group_by(...) %>%
+    summarise(.prevalence_summary(.data[[value_col]]), .groups = "drop")
+}
+
+# Counts of exact/near-extreme prevalence values (0%, 100%, <1%, >99%),
+# optionally grouped (e.g. by cutoff, family/score_type)
+.prevalence_extreme_counts <- function(df, value_col, ...) {
+  df %>%
+    filter(is.finite(.data[[value_col]])) %>%
+    group_by(...) %>%
+    summarise(
+      n_scores              = dplyr::n(),
+      n_at_zero             = sum(.data[[value_col]] == 0),
+      n_at_full             = sum(.data[[value_col]] == 1),
+      n_near_zero_lt1pct    = sum(.data[[value_col]] < 0.01),
+      n_near_full_gt99pct   = sum(.data[[value_col]] > 0.99),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      pct_at_zero           = 100 * n_at_zero / n_scores,
+      pct_at_full           = 100 * n_at_full / n_scores,
+      pct_near_zero_lt1pct  = 100 * n_near_zero_lt1pct / n_scores,
+      pct_near_full_gt99pct = 100 * n_near_full_gt99pct / n_scores
+    )
+}
+
+# Expand one .prevalence_summary() row into the 7 scalar .row() entries
+# (min/q25/median/q75/mean/max/iqr) used in the flat master table.
+.prevalence_scalar_rows <- function(stats_row, group, group_label, id_prefix, label_prefix,
+                                    analysis = NA_character_, source_tag = NA_character_) {
+  mk <- function(stat, digits = 1) {
+    val <- stats_row[[stat]]
+    .row(group, group_label, paste0(id_prefix, "_", stat),
+         paste0(label_prefix, ": ", stat),
+         analysis = analysis, source_tag = source_tag,
+         estimate = val, n = stats_row$n,
+         value_char = .f_pct(100 * val, digits))
+  }
+  list(
+    min    = mk("min"),
+    q25    = mk("q25"),
+    median = mk("median"),
+    q75    = mk("q75"),
+    mean   = mk("mean"),
+    max    = mk("max"),
+    iqr    = mk("iqr", digits = 2)
+  )
+}
+
+# Binary SI prevalence among scores that actually produced level/decline
+# results (source_tag=="full", model_type=="expanded", cf_scenario==CF_PRIMARY
+# -- i.e. exactly one row per unique score, matching the stratum used
+# elsewhere in this script). Returns scalar .row()s, an optional detail table
+# (by cutoff x score_type), and the "max n isolated under median cutoff" row.
+.results_prevalence_block <- function(pre_df, analysis_label, id_prefix, median_max_id) {
+  out <- list(scalar = list(), detail = NULL, median_max_row = NULL)
+  if (is.null(pre_df)) return(out)
+  
+  bin_rows <- pre_df %>%
+    filter(
+      score_type  != "continuous",
+      source_tag  == "full",
+      model_type  == "expanded",
+      cf_scenario == CF_PRIMARY,
+      is.finite(score_obs)
+    )
+  if (!nrow(bin_rows)) return(out)
+  
+  stats <- .prevalence_summary(bin_rows$score_obs)
+  label <- paste0("Binary SI prevalence among scores producing ", analysis_label,
+                  " results (full, expanded, ", CF_PRIMARY, ")")
+  out$scalar <- .prevalence_scalar_rows(stats, "G02", "Binary Prevalence", id_prefix, label,
+                                        analysis = analysis_label, source_tag = "full")
+  
+  out$detail <- if ("cutoff" %in% names(bin_rows)) {
+    .prevalence_summary_by(bin_rows, "score_obs", cutoff, score_type)
+  } else {
+    .prevalence_summary_by(bin_rows, "score_obs", score_type)
+  }
+  
+  med_rows <- pre_df %>%
+    filter(score_type == "median", source_tag == "full",
+           model_type == "expanded", cf_scenario == CF_PRIMARY,
+           is.finite(score_obs), is.finite(n_ids_sample))
+  if (nrow(med_rows)) {
+    n_iso <- round(med_rows$score_obs * med_rows$n_ids_sample)
+    out$median_max_row <- .row(
+      "G02", "Binary Prevalence", median_max_id,
+      paste0("Max n individuals isolated under median cutoff (", analysis_label, ", full)"),
+      analysis = analysis_label, source_tag = "full",
+      estimate   = max(n_iso, na.rm = TRUE),
+      value_char = format(as.integer(max(n_iso, na.rm = TRUE)), big.mark = ","),
+      notes      = paste0("round(score_obs * n_ids_sample), score_type='median', ",
+                          "expanded/", CF_PRIMARY, " (one row per unique score)")
+    )
+  }
+  out
+}
+
 # Load a Stage 06 slot file
 .slot <- function(analysis, slot_num) {
   p <- file.path(SLOTS_DIR, sprintf("exploratory_%s_slot_%02d.rds", analysis, slot_num))
@@ -452,6 +576,18 @@ if (is.null(spec_by_cf)) {
 calib       <- .csv(CALIB_PATH)
 ipw_lvl     <- .rds(IPW_LVL_PATH)
 ipw_dec     <- .rds(IPW_DEC_PATH)
+
+# Full binary-operationalization universe (pre-analysis; built by 04B jobs 9-13)
+seq_obj <- if (fs::file_exists(SEQ_RDS)) {
+  say("[READ] ", basename(SEQ_RDS))
+  readRDS(SEQ_RDS)
+} else {
+  say("[SKIP] ", basename(SEQ_RDS),
+      " -- run 04B-plot_main_results.R (jobs 9-13) first for full-universe prevalence rows.")
+  NULL
+}
+seq_dt <- if (!is.null(seq_obj)) data.table::as.data.table(seq_obj$sequence) else NULL
+if (!is.null(seq_dt)) seq_dt[, y_raw := n_isolated / n_nonmissing]
 
 # Slot files loaded on demand per group (avoid loading all 8 at once)
 
@@ -508,86 +644,96 @@ if (!is.null(score_index)) {
   say("[G02] n_full base scores = ", n_full, " | n_binary = ", n_binary_total)
 }
 
-# Proportion isolated range and distribution summaries (from score_obs in preprocessed_level)
-# score_obs = mean(binary_exposure_variable) for binary score types
-if (!is.null(pre_lvl)) {
-  bin_rows <- pre_lvl %>%
-    filter(score_type != "continuous", is.finite(score_obs), source_tag == "full")
+# ---- (A) FULL-UNIVERSE (pre-analysis) prevalence, from isolation_binary_sequence ----
+# Tracks prevalence across ALL binary operationalizations BEFORE any level/decline
+# model is fit -- i.e. the exposure distribution itself, not just the subset of
+# scores that happened to be sampled/converge downstream. Source: 04B jobs 9-13.
+if (!is.null(seq_dt)) {
   
-  if (nrow(bin_rows)) {
-    prop_min <- min(bin_rows$score_obs, na.rm = TRUE)
-    prop_max <- max(bin_rows$score_obs, na.rm = TRUE)
-    prop_mean <- mean(bin_rows$score_obs, na.rm = TRUE)
-    prop_q <- as.numeric(quantile(bin_rows$score_obs, probs = c(0.25, 0.5, 0.75), na.rm = TRUE))
-    prop_q25 <- prop_q[1]
-    prop_median <- prop_q[2]
-    prop_q75 <- prop_q[3]
-    prop_iqr <- IQR(bin_rows$score_obs, na.rm = TRUE)
-    
-    g02$prop_min <- .row("G02", "Binary Prevalence", "prop_iso_min",
-                         "Min proportion isolated across binary operationalizations (level, full)",
-                         analysis = "level", source_tag = "full",
-                         estimate   = prop_min,
-                         value_char = .f_pct(100 * prop_min, 1),
-                         notes      = "min(score_obs) for score_type != 'continuous'; score_obs = mean(binary var)")
-    
-    g02$prop_max <- .row("G02", "Binary Prevalence", "prop_iso_max",
-                         "Max proportion isolated across binary operationalizations (level, full)",
-                         analysis = "level", source_tag = "full",
-                         estimate   = prop_max,
-                         value_char = .f_pct(100 * prop_max, 1),
-                         notes      = "max(score_obs) across full binary operationalizations")
-    
-    g02$prop_mean <- .row("G02", "Binary Prevalence", "prop_iso_mean",
-                          "Mean proportion isolated across binary operationalizations (level, full)",
-                          analysis = "level", source_tag = "full",
-                          estimate   = prop_mean,
-                          value_char = .f_pct(100 * prop_mean, 1),
-                          notes      = "mean(score_obs) for score_type != 'continuous'; score_obs = mean(binary var)")
-    
-    g02$prop_q25 <- .row("G02", "Binary Prevalence", "prop_iso_q25",
-                         "25th percentile of proportion isolated across binary operationalizations (level, full)",
-                         analysis = "level", source_tag = "full",
-                         estimate   = prop_q25,
-                         value_char = .f_pct(100 * prop_q25, 1),
-                         notes      = "quantile(score_obs, 0.25) for score_type != 'continuous'")
-    
-    g02$prop_median <- .row("G02", "Binary Prevalence", "prop_iso_median",
-                            "Median proportion isolated across binary operationalizations (level, full)",
-                            analysis = "level", source_tag = "full",
-                            estimate   = prop_median,
-                            value_char = .f_pct(100 * prop_median, 1),
-                            notes      = "median(score_obs) for score_type != 'continuous'")
-    
-    g02$prop_q75 <- .row("G02", "Binary Prevalence", "prop_iso_q75",
-                         "75th percentile of proportion isolated across binary operationalizations (level, full)",
-                         analysis = "level", source_tag = "full",
-                         estimate   = prop_q75,
-                         value_char = .f_pct(100 * prop_q75, 1),
-                         notes      = "quantile(score_obs, 0.75) for score_type != 'continuous'")
-    
-    g02$prop_iqr <- .row("G02", "Binary Prevalence", "prop_iso_iqr",
-                         "IQR of proportion isolated across binary operationalizations (level, full)",
-                         analysis = "level", source_tag = "full",
-                         estimate   = prop_iqr,
-                         value_char = .f_pct(100 * prop_iqr, 1),
-                         notes      = "IQR(score_obs) = Q3 - Q1 for score_type != 'continuous'")
-  }
+  fu_overall <- .prevalence_summary(seq_dt$y_raw)
+  fu_rows <- .prevalence_scalar_rows(
+    fu_overall, "G02", "Binary Prevalence", "prop_iso_full_universe",
+    "Full-universe binary SI prevalence (all specs, pre-analysis)"
+  )
+  g02$fu_min    <- fu_rows$min
+  g02$fu_q25    <- fu_rows$q25
+  g02$fu_median <- fu_rows$median
+  g02$fu_q75    <- fu_rows$q75
+  g02$fu_mean   <- fu_rows$mean
+  g02$fu_max    <- fu_rows$max
+  g02$fu_iqr    <- fu_rows$iqr
   
-  # Max n isolated under median cutoff
-  med_rows <- pre_lvl %>%
-    filter(score_type == "median", source_tag == "full",
-           is.finite(score_obs), is.finite(n_ids_sample))
-  if (nrow(med_rows)) {
-    n_iso <- round(med_rows$score_obs * med_rows$n_ids_sample)
-    g02$n_iso_median_max <- .row("G02", "Binary Prevalence", "n_iso_median_max",
-                                 "Max n individuals isolated under median cutoff (level, full)",
-                                 analysis = "level", source_tag = "full",
-                                 estimate   = max(n_iso, na.rm = TRUE),
-                                 value_char = format(as.integer(max(n_iso, na.rm = TRUE)), big.mark = ","),
-                                 notes      = "round(score_obs * n_ids_sample) for score_type='median'")
-  }
+  fu_extreme_overall <- .prevalence_extreme_counts(seq_dt, "y_raw")
+  g02$fu_n_at_zero <- .row("G02", "Binary Prevalence", "n_iso_full_universe_at_zero",
+                           "N binary specs at exactly 0% prevalence (full universe)",
+                           estimate   = fu_extreme_overall$n_at_zero, n = fu_extreme_overall$n_scores,
+                           value_char = paste0(format(fu_extreme_overall$n_at_zero, big.mark = ","),
+                                               " (", .f(fu_extreme_overall$pct_at_zero, 4), "%)"),
+                           notes      = "y_raw == 0 (n_isolated / n_nonmissing), all cutoffs/families")
+  g02$fu_n_at_full <- .row("G02", "Binary Prevalence", "n_iso_full_universe_at_full",
+                           "N binary specs at exactly 100% prevalence (full universe)",
+                           estimate   = fu_extreme_overall$n_at_full, n = fu_extreme_overall$n_scores,
+                           value_char = paste0(format(fu_extreme_overall$n_at_full, big.mark = ","),
+                                               " (", .f(fu_extreme_overall$pct_at_full, 4), "%)"),
+                           notes      = "y_raw == 1, all cutoffs/families")
+  g02$fu_n_near_zero <- .row("G02", "Binary Prevalence", "n_iso_full_universe_near_zero",
+                             "N binary specs with prevalence < 1% (full universe)",
+                             estimate   = fu_extreme_overall$n_near_zero_lt1pct, n = fu_extreme_overall$n_scores,
+                             value_char = paste0(format(fu_extreme_overall$n_near_zero_lt1pct, big.mark = ","),
+                                                 " (", .f(fu_extreme_overall$pct_near_zero_lt1pct, 4), "%)"))
+  g02$fu_n_near_full <- .row("G02", "Binary Prevalence", "n_iso_full_universe_near_full",
+                             "N binary specs with prevalence > 99% (full universe)",
+                             estimate   = fu_extreme_overall$n_near_full_gt99pct, n = fu_extreme_overall$n_scores,
+                             value_char = paste0(format(fu_extreme_overall$n_near_full_gt99pct, big.mark = ","),
+                                                 " (", .f(fu_extreme_overall$pct_near_full_gt99pct, 4), "%)"))
+  
+  # Wider detail tables -> own sheets/CSVs (not part of the flat scalar master table)
+  all_groups$G02_FU_CutoffFamily <- .prevalence_summary_by(seq_dt, "y_raw", cutoff, family)
+  all_groups$G02_FU_Family       <- .prevalence_summary_by(seq_dt, "y_raw", family)
+  all_groups$G02_FU_Extreme      <- bind_rows(
+    fu_extreme_overall %>% mutate(cutoff = "ALL", family = "ALL", .before = 1),
+    .prevalence_extreme_counts(seq_dt, "y_raw", cutoff, family)
+  )
+  
+  say("[G02] Full-universe prevalence: n=", fu_overall$n,
+      " | range=[", .f_pct(100 * fu_overall$min, 4), ", ", .f_pct(100 * fu_overall$max, 4), "]",
+      " | median=", .f_pct(100 * fu_overall$median, 4))
+} else {
+  say("[G02] Skipping full-universe prevalence rows: isolation_binary_sequence.rds.xz unavailable.")
 }
+
+# ---- (B) LEVEL results prevalence: scores that actually produced level results ----
+# Item ids kept as the original "prop_iso_*" / "n_iso_median_max" (unchanged)
+# for backward compatibility with any existing manuscript cross-references.
+# NOTE: also now filters model_type=="expanded" & cf_scenario==CF_PRIMARY so
+# each unique score is counted once (previously counted once per model_type x
+# cf_scenario combination -- same mean/median, but inflated n).
+lvl_prev <- .results_prevalence_block(pre_lvl, "level", "prop_iso", "n_iso_median_max")
+if (length(lvl_prev$scalar)) {
+  g02$prop_min    <- lvl_prev$scalar$min
+  g02$prop_q25    <- lvl_prev$scalar$q25
+  g02$prop_median <- lvl_prev$scalar$median
+  g02$prop_q75    <- lvl_prev$scalar$q75
+  g02$prop_mean   <- lvl_prev$scalar$mean
+  g02$prop_max    <- lvl_prev$scalar$max
+  g02$prop_iqr    <- lvl_prev$scalar$iqr
+}
+if (!is.null(lvl_prev$median_max_row)) g02$n_iso_median_max <- lvl_prev$median_max_row
+if (!is.null(lvl_prev$detail))         all_groups$G02_Level_ByType <- lvl_prev$detail
+
+# ---- (C) DECLINE results prevalence: scores that actually produced decline results ----
+dec_prev <- .results_prevalence_block(pre_dec, "decline", "prop_iso_decline", "n_iso_median_max_decline")
+if (length(dec_prev$scalar)) {
+  g02$prop_decline_min    <- dec_prev$scalar$min
+  g02$prop_decline_q25    <- dec_prev$scalar$q25
+  g02$prop_decline_median <- dec_prev$scalar$median
+  g02$prop_decline_q75    <- dec_prev$scalar$q75
+  g02$prop_decline_mean   <- dec_prev$scalar$mean
+  g02$prop_decline_max    <- dec_prev$scalar$max
+  g02$prop_decline_iqr    <- dec_prev$scalar$iqr
+}
+if (!is.null(dec_prev$median_max_row)) g02$n_iso_median_max_decline <- dec_prev$median_max_row
+if (!is.null(dec_prev$detail))         all_groups$G02_Decline_ByType <- dec_prev$detail
 
 # Literature score proportions isolated
 if (!is.null(lit_scores)) {
@@ -1124,6 +1270,55 @@ for (gid in c("G09", "G10")) {
   if (!is.null(all_groups[[gid]]) && nrow(all_groups[[gid]])) {
     say("[INFO] ", gid, " spec curve terms extracted: ", nrow(all_groups[[gid]]))
   }
+}
+
+# ------------------------------------------------------------------------------
+# 6. Single workbook (.xlsx) with one sheet per group, in place of the many
+#    per-group CSVs. The master flat table, per-group CSVs, and .rds are still
+#    written above for backward compatibility with any existing downstream
+#    scripts; set KEEP_PER_GROUP_CSV <- FALSE below to stop writing those once
+#    everything has moved over to reading the workbook instead.
+# ------------------------------------------------------------------------------
+KEEP_PER_GROUP_CSV <- TRUE
+
+.xlsx_safe_sheet_name <- function(x) {
+  x <- gsub("[:\\\\/?*\\[\\]]", "_", x)   # Excel-forbidden characters
+  substr(x, 1, 31)                        # Excel's 31-char sheet-name limit
+}
+
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  MASTER_XLSX <- file.path(TABLES_DIR, "manuscript_extract.xlsx")
+  wb <- openxlsx::createWorkbook()
+  hs <- openxlsx::createStyle(textDecoration = "bold")
+  
+  add_sheet <- function(df, name) {
+    nm <- .xlsx_safe_sheet_name(name)
+    existing <- openxlsx::sheets(wb)
+    if (nm %in% existing) nm <- .xlsx_safe_sheet_name(paste0(nm, "_2"))
+    openxlsx::addWorksheet(wb, nm)
+    openxlsx::writeData(wb, nm, df, headerStyle = hs)
+    openxlsx::freezePane(wb, nm, firstRow = TRUE)
+    invisible(nm)
+  }
+  
+  add_sheet(master, "Master")
+  for (gid in names(all_groups)) {
+    g <- all_groups[[gid]]
+    if (is.null(g) || !is.data.frame(g) || !nrow(g)) next
+    add_sheet(g, gid)
+  }
+  if (!is.null(table1)) add_sheet(table1, "G01_Table1_Raw")
+  
+  openxlsx::saveWorkbook(wb, MASTER_XLSX, overwrite = TRUE)
+  say("[WRITE] Workbook: ", basename(MASTER_XLSX), " (", length(openxlsx::sheets(wb)), " sheets)")
+} else {
+  say("[WARN] Package 'openxlsx' not installed -- skipping .xlsx workbook. ",
+      "Install with install.packages('openxlsx') to enable it; CSV/rds outputs above are unaffected.")
+}
+
+if (!KEEP_PER_GROUP_CSV) {
+  say("[INFO] KEEP_PER_GROUP_CSV=FALSE -- per-group CSVs above are legacy; ",
+      "the .xlsx workbook is now the primary human-facing output.")
 }
 
 say("\n[DONE] 04-extract_manuscript_results.R complete.")

@@ -3,7 +3,6 @@
 ## PROJECT : Multiverse Analysis of Social Isolation Exposure Operationalizations
 ##           in the Health & Retirement Study (HRS) for Cognitive Level & Decline
 ## SCRIPT  : 04B-plot_main_results.R
-
 ##
 ## ROLE
 ##   * Generate Stage 04 figures:
@@ -101,7 +100,7 @@ get_task_or_arg <- function() {
 TASK_ID <- get_task_or_arg()
 if (is.na(TASK_ID) || TASK_ID < 1L) {
   log_info("[RUN] No valid SGE_TASK_ID/CLI arg detected; running ALL jobs 1-13 sequentially (still per-job I/O).")
-  TASKS_TO_RUN <- 1:13
+  TASKS_TO_RUN <- 1:15
 } else {
   TASKS_TO_RUN <- TASK_ID
   log_info("[RUN] Task mode: running job ", TASK_ID, " of 13")
@@ -118,7 +117,7 @@ HIST_BINS <- 60L
 FIG_WIDTH_MAIN   <- 8.2
 FIG_HEIGHT_MAIN  <- 6.0
 ROW_HEIGHTS_MAIN <- c(3, 1)
-FIG_DPI          <- 300
+FIG_DPI          <- 600 #AiP 11/25 changed from 300 to 600 to increase resolution of main figures. 
 
 # ---------- Overlay hex only ----------
 FIG_WIDTH_OVERLAY  <- 7.2
@@ -1081,6 +1080,242 @@ run_si_jobs_9_12 <- function(which_job) {
     write_si_summary_csv(seq_obj, LIT_SCORES_PATH, out_csv)
     return(invisible(NULL))
   }
+  # ---- JOB 14: RAW prevalence -- no rolling average, no IQR band ----
+  if (which_job == 14L) {
+    
+    # Re-derive y_raw as prevalence (n_isolated / n_nonmissing); left UNROLLED.
+    seq_dt[, y_raw := n_isolated / n_nonmissing]
+    
+    yconf_raw <- compute_y_config_prevalence(
+      suppressWarnings(max(seq_dt$y_raw, na.rm = TRUE)), Y_PAD_FRAC
+    )
+    
+    # Same stride-downsampling used elsewhere, for plottable point density --
+    # values themselves are untouched (no averaging/rolling applied).
+    pf_raw     <- build_plot_frames(seq_dt, PLOT_MAX_POINTS)
+    raw_points <- pf_raw$dfp   # data.table(x, y_raw, y, family, base_index)
+    
+    p_raw_prev <- ggplot(raw_points, aes(x = x, y = y_raw)) +
+      geom_point(size = 0.25, alpha = 0.25, colour = SI_LINE_COLOR_OVERALL) +
+      scale_x_continuous(labels = scales::label_comma()) +
+      scale_y_continuous(
+        labels = yconf_raw$y_labeller,
+        limits = yconf_raw$y_limits,
+        expand = c(0.02, 0)
+      ) +
+      labs(
+        x = "Binary social isolation definitions",
+        y = yconf_raw$y_label
+      ) +
+      theme_minimal(base_size = 10) +
+      theme(
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        axis.title.y = element_text(size = 9, margin = margin(r = 14)),
+        axis.title.x = element_text(size = 9, margin = margin(t = 14)),
+        axis.text    = element_text(size = 8, margin = margin(t = 4, r = 4)),
+        legend.position = "none",
+        plot.background = element_rect(fill = "white", color = NA),
+        panel.border    = element_rect(color = "black", fill = NA, linewidth = 0.5),
+        plot.margin = margin(t = 20, r = 30, b = 35, l = 30, unit = "pt")
+      )
+    
+    out_raw_prev_png <- fs::path(FIG_DIR, "Figure_isolation_sequence_raw_prevalence_main.png")
+    out_raw_prev_pdf <- fs::path(FIG_DIR, "Figure_isolation_sequence_raw_prevalence_main.pdf")
+    
+    ggsave(
+      out_raw_prev_png, p_raw_prev,
+      width  = 7.2, height = 4.4,
+      dpi    = 600, #AiP - CHANGED 11/25 to 600 dpi
+      device = if (have_ragg) ragg::agg_png else "png",
+      bg     = "white"
+    )
+    ggsave(out_raw_prev_pdf, p_raw_prev, width = 7.2, height = 4.4, device = cairo_pdf)
+    
+    log_info("[JOB 14] Wrote: ", out_raw_prev_png, " and ", out_raw_prev_pdf)
+    return(invisible(NULL))
+  }
+  # ---- JOB 15: prevalence -- IQR band + overall line + min/max reference lines ----
+  # ALT version of Job 11. Does NOT overwrite Job 11's output -- separate filenames.
+  if (which_job == 15L) {
+    
+    # Re-derive y_raw as prevalence (n_isolated / n_nonmissing) and re-roll
+    seq_dt[, y_raw := n_isolated / n_nonmissing]
+    seq_dt[, y     := roll_mean_center(y_raw, W)]
+    
+    yconf_prev <- compute_y_config_prevalence(
+      suppressWarnings(max(seq_dt$y_raw, na.rm = TRUE)), Y_PAD_FRAC
+    )
+    pf_prev <- build_plot_frames(seq_dt, PLOT_MAX_POINTS)
+    
+    # Recompute IQR band on prevalence scale
+    seq_dt[, block_id := as.integer(ceiling(seq_index / W))]
+    band_iqr_prev <- seq_dt[, .(
+      x_mid = mean(seq_index),
+      y_min = as.numeric(quantile(y_raw, 0.25, na.rm = TRUE)),
+      y_max = as.numeric(quantile(y_raw, 0.75, na.rm = TRUE))
+    ), by = block_id]
+    setorder(band_iqr_prev, x_mid)
+    band_df_iqr_prev <- data.table(
+      x     = band_iqr_prev$x_mid,
+      y_min = band_iqr_prev$y_min,
+      y_max = band_iqr_prev$y_max
+    )
+    
+    # Overall RAW prevalence min/max across ALL definitions (not rolled)
+    prev_min_overall <- suppressWarnings(min(seq_dt$y_raw, na.rm = TRUE))
+    prev_max_overall <- suppressWarnings(max(seq_dt$y_raw, na.rm = TRUE))
+    
+    minmax_label <- sprintf(
+      "Raw prevalence range:\nmin = %s | max = %s",
+      scales::percent(prev_min_overall, accuracy = 0.1),
+      scales::percent(prev_max_overall, accuracy = 0.1)
+    )
+    
+    p_prev_iqr_minmax <- ggplot() +
+      geom_ribbon(
+        data = band_df_iqr_prev,
+        aes(x = x, ymin = y_min, ymax = y_max),
+        fill  = SI_RIBBON_FILL,
+        alpha = 0.45
+      ) +
+      geom_hline(
+        yintercept = prev_min_overall,
+        linetype = "dashed", linewidth = 0.5, colour = "grey35"
+      ) +
+      geom_hline(
+        yintercept = prev_max_overall,
+        linetype = "dashed", linewidth = 0.5, colour = "grey35"
+      ) +
+      geom_line(
+        data = pf_prev$overall_dfp,
+        aes(x = x, y = y_overall),
+        linewidth = 0.9,
+        color     = SI_LINE_COLOR_OVERALL
+      ) +
+      scale_x_continuous(labels = scales::label_comma()) +
+      scale_y_continuous(
+        labels = yconf_prev$y_labeller,
+        limits = yconf_prev$y_limits,
+        expand = c(0.02, 0)
+      ) +
+      labs(
+        x = "Binary social isolation definitions",
+        y = yconf_prev$y_label
+      ) +
+      geom_label(
+        data = data.frame(x = -Inf, y = Inf, label = minmax_label),
+        aes(x = x, y = y, label = label),
+        hjust = -0.02, vjust = 1.15,
+        size  = 2.7, label.size = 0,
+        label.padding = unit(0.2, "lines"),
+        label.r       = unit(0.1, "lines"),
+        fill  = scales::alpha("white", 0.85),
+        colour = "grey20"
+      ) +
+      theme_minimal(base_size = 10) +
+      theme(
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        axis.title.y = element_text(size = 9, margin = margin(r = 14)),
+        axis.title.x = element_text(size = 9, margin = margin(t = 14)),
+        axis.text    = element_text(size = 8, margin = margin(t = 4, r = 4)),
+        legend.position = "none",
+        plot.background = element_rect(fill = "white", color = NA),
+        panel.border    = element_rect(color = "black", fill = NA, linewidth = 0.5),
+        plot.margin = margin(t = 20, r = 30, b = 35, l = 30, unit = "pt")
+      )
+    
+    # NEW filenames -- distinct from Job 11's output, nothing overwritten
+    out_iqr_prev_minmax_png <- fs::path(FIG_DIR, "Figure_isolation_sequence_IQR_prevalence_minmax_main.png")
+    out_iqr_prev_minmax_pdf <- fs::path(FIG_DIR, "Figure_isolation_sequence_IQR_prevalence_minmax_main.pdf")
+    
+    ggsave(
+      out_iqr_prev_minmax_png, p_prev_iqr_minmax,
+      width  = 7.2, height = 4.4,
+      dpi    = 300,
+      device = if (have_ragg) ragg::agg_png else "png",
+      bg     = "white"
+    )
+    ggsave(out_iqr_prev_minmax_pdf, p_prev_iqr_minmax, width = 7.2, height = 4.4, device = cairo_pdf)
+    
+    log_info("[JOB 15] Wrote: ", out_iqr_prev_minmax_png, " and ", out_iqr_prev_minmax_pdf)
+    return(invisible(NULL))
+  }
+  # ---- JOB 16: RAW prevalence -- by score-type, no rolling average ----
+  # ALT version of Job 12. Does NOT overwrite Job 12's output -- separate filenames.
+  if (which_job == 16L) {
+    
+    # Re-derive y_raw as prevalence (n_isolated / n_nonmissing); left UNROLLED.
+    seq_dt[, y_raw := n_isolated / n_nonmissing]
+    
+    yconf_raw <- compute_y_config_prevalence(
+      suppressWarnings(max(seq_dt$y_raw, na.rm = TRUE)), Y_PAD_FRAC
+    )
+    
+    # Same stride-downsampling used elsewhere, for plottable point density --
+    # values themselves are untouched (no averaging/rolling applied).
+    pf_raw     <- build_plot_frames(seq_dt, PLOT_MAX_POINTS)
+    raw_points <- pf_raw$dfp   # data.table(x, y_raw, y, family, base_index)
+    
+    raw_points[, family_label := dplyr::case_when(
+      family == "tertile"  ~ "Tertile",
+      family == "quartile" ~ "Quartile",
+      family == "quintile" ~ "Quintile",
+      family == "median"   ~ "Median",
+      TRUE                 ~ NA_character_
+    )]
+    raw_points <- raw_points[!is.na(family_label)]
+    raw_points[, family_label := factor(family_label,
+                                        levels = c("Tertile","Quartile","Quintile","Median"))]
+    
+    p_raw_by_type <- ggplot(raw_points, aes(x = x, y = y_raw, colour = family_label)) +
+      geom_point(size = 0.25, alpha = 0.25) +
+      scale_colour_manual(
+        values = SI_TYPE_COLORS[c("Tertile","Quartile","Quintile","Median")],
+        name   = "Score type"
+      ) +
+      scale_x_continuous(labels = scales::label_comma()) +
+      scale_y_continuous(
+        labels = yconf_raw$y_labeller,
+        limits = yconf_raw$y_limits,
+        expand = c(0.02, 0)
+      ) +
+      labs(
+        x = "Binary social isolation definitions",
+        y = yconf_raw$y_label
+      ) +
+      guides(colour = guide_legend(override.aes = list(size = 2.5, alpha = 1))) +
+      theme_minimal(base_size = 10) +
+      theme(
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        axis.title.y = element_text(size = 9, margin = margin(r = 14)),
+        axis.title.x = element_text(size = 9, margin = margin(t = 14)),
+        axis.text    = element_text(size = 8, margin = margin(t = 4, r = 4)),
+        legend.position = "bottom",
+        legend.title    = element_text(size = 9),
+        legend.text     = element_text(size = 8),
+        plot.background = element_rect(fill = "white", color = NA),
+        panel.border    = element_rect(color = "black", fill = NA, linewidth = 0.5),
+        plot.margin = margin(t = 20, r = 30, b = 35, l = 30, unit = "pt")
+      )
+    
+    out_raw_bt_prev_png <- fs::path(FIG_DIR, "Figure_isolation_sequence_by_type_prevalence_raw_supp.png")
+    out_raw_bt_prev_pdf <- fs::path(FIG_DIR, "Figure_isolation_sequence_by_type_prevalence_raw_supp.pdf")
+    
+    ggsave(
+      out_raw_bt_prev_png, p_raw_by_type,
+      width  = 7.2, height = 4.4,
+      dpi    = 300,
+      device = if (have_ragg) ragg::agg_png else "png",
+      bg     = "white"
+    )
+    ggsave(out_raw_bt_prev_pdf, p_raw_by_type, width = 7.2, height = 4.4, device = cairo_pdf)
+    
+    log_info("[JOB 16] Wrote: ", out_raw_bt_prev_png, " and ", out_raw_bt_prev_pdf)
+    return(invisible(NULL))
+  }
   
   stop("[FATAL] run_si_jobs_9_12 called with invalid which_job: ", which_job)
 }
@@ -1092,7 +1327,8 @@ run_si_jobs_9_12 <- function(which_job) {
 run_one_job <- function(job_id) {
   
   # --- SI sequence jobs (count: 9-10; prevalence: 11-12) ---
-  if (job_id %in% c(9L, 10L, 11L, 12L, 13L)) {
+  # --- SI sequence jobs (count: 9-10; prevalence: 11-12; raw prevalence: 14) ---
+  if (job_id %in% c(9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L)) {
     log_info("[JOB ", job_id, "] SI sequence figure job")
     return(run_si_jobs_9_12(job_id))
   }
