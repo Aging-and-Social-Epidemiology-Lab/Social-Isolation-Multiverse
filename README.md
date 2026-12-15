@@ -1,5 +1,4 @@
-How Operational Definitions of Social Isolation Influence Its Estimated Effects on Cognitive Aging: A Multiverse Analysis
-
+Social Isolation and Cognitive Aging Across a Multiverse of Operational Definitions
 Replication Code and Interactive Dashboard
 
 ==================================================
