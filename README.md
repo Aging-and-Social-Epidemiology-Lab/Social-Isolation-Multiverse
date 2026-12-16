@@ -126,10 +126,10 @@ dashboard/
 RUNNING THE DASHBOARD (BROWSER)
 
 Level:
-https://aip12.shinyapps.io/level-dashboard/
+https://aip12.shinyapps.io/multiverse-level/
 
 Decline:
-https://aip12.shinyapps.io/decline-dashboard/
+https://aip12.shinyapps.io/multiverse-decline/
 
 --------------------------------------------------
 
